@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two of a Kind — Spot the Difference</title>
+<meta name="description" content="Two of a Kind: an original spot-the-difference game. Three hand-drawn scenes, 27 hidden differences, hints, combos and a ticking clock. Plays offline, keyboard and mouse.">
+<style>
+  :root{
+    --ink:#2b2340; --paper:#fdf6e3; --accent:#e4572e; --teal:#1f9e9a;
+    --gold:#e8b13c; --panel:#fffaf0; --shadow:0 10px 30px rgba(43,35,64,.28);
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink); min-height:100vh; padding:14px 18px 18px;
+    background:
+      radial-gradient(900px 480px at 12% -10%, #ffe9b0 0%, transparent 60%),
+      radial-gradient(900px 520px at 92% -6%, #b8e3dd 0%, transparent 55%),
+      linear-gradient(160deg,#2e2a5e 0%,#4a3a6e 46%,#7a4a63 100%);
+  }
+  header{display:flex; align-items:center; gap:18px; max-width:1260px; margin:0 auto 10px; color:var(--paper)}
+  .logo{font-size:40px; line-height:1; filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+  h1{font-family:Georgia,"Times New Roman",serif; font-size:34px; letter-spacing:.5px}
+  h1 .amp{color:var(--gold); font-style:italic}
+  .tagline{font-size:14.5px; opacity:.92; margin-top:2px}
+  .tagline b{color:#ffd94d}
+  nav.levels{margin-left:auto; display:flex; gap:8px}
+  nav.levels button{
+    font:inherit; font-weight:700; font-size:14px; cursor:pointer;
+    padding:9px 15px; border-radius:999px; border:2px solid rgba(253,246,227,.55);
+    background:rgba(255,255,255,.08); color:var(--paper); transition:all .15s;
+  }
+  nav.levels button:hover{background:rgba(255,255,255,.2)}
+  nav.levels button.active{background:var(--gold); border-color:var(--gold); color:#4a3205}
+  nav.levels button .done{color:#2f7d44}
+  main{max-width:1260px; margin:0 auto}
+  .hud{
+    display:flex; align-items:stretch; gap:10px; margin-bottom:10px;
+  }
+  .card{
+    background:var(--panel); border-radius:14px; box-shadow:var(--shadow);
+    padding:8px 16px; display:flex; flex-direction:column; justify-content:center;
+  }
+  .card .label{font-size:11px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; color:#8a7a63}
+  .card .value{font-size:26px; font-weight:800; line-height:1.15; font-variant-numeric:tabular-nums}
+  .card.remaining{background:linear-gradient(135deg,#e4572e,#c93b1e); color:#fff; min-width:196px}
+  .card.remaining .label{color:#ffd9c9}
+  .card.remaining .value{font-size:30px}
+  .card.time.low .value{color:#c0392b; animation:pulse .5s infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+  .card.scene{flex:1}
+  .card.scene .value{font-family:Georgia,serif; font-size:21px}
+  .card.scene .sub{font-size:13px; color:#7a6a55}
+  .dots{display:flex; gap:5px; margin-top:5px}
+  .dots i{width:15px; height:15px; border-radius:50%}
+  .dots i{border:2.5px solid #cbb894; background:#fff}
+  .dots i.found{background:var(--teal); border-color:var(--teal);
+    box-shadow:inset 0 0 0 2.5px #fff}
+  .actions{display:flex; gap:8px; align-items:stretch}
+  .actions button{
+    font:inherit; font-weight:800; font-size:15px; cursor:pointer; border:none;
+    border-radius:14px; padding:0 20px; box-shadow:var(--shadow); transition:all .15s;
+  }
+  .actions button:hover{transform:translateY(-1px)}
+  .actions button:active{transform:translateY(1px)}
+  #hintBtn{background:linear-gradient(135deg,#ffd94d,#e8b13c); color:#4a3205}
+  #hintBtn:disabled{opacity:.45; cursor:default; transform:none}
+  #restartBtn{background:var(--panel); color:var(--ink)}
+  #soundBtn{background:rgba(255,255,255,.14); color:var(--paper); box-shadow:none; font-size:19px; padding:0 15px}
+  .board{display:flex; gap:14px; position:relative}
+  figure.panel{
+    flex:1; background:var(--panel); border-radius:18px; padding:10px 10px 6px;
+    box-shadow:var(--shadow); position:relative;
+  }
+  figure.panel.active{outline:3px solid var(--gold); outline-offset:-3px}
+  .canvas-wrap{position:relative; border-radius:11px; overflow:hidden; line-height:0}
+  canvas.scene{width:100%; height:auto; display:block; cursor:crosshair}
+  canvas.overlay{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+  figcaption{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:7px 4px 3px; font-weight:800; font-size:14px; letter-spacing:.4px;
+  }
+  figcaption .key{font-size:11.5px; font-weight:700; color:#8a7a63; letter-spacing:.2px}
+  .shake{animation:shake .38s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}
+    45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(3px)}}
+  #toast{
+    position:absolute; left:50%; top:16px; transform:translate(-50%,-8px);
+    background:rgba(43,35,64,.93); color:#fdf6e3; font-weight:700; font-size:16.5px;
+    padding:10px 22px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:all .25s; z-index:5; white-space:nowrap; box-shadow:var(--shadow);
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0)}
+  #toast.good{background:rgba(23,122,119,.95)}
+  #toast.bad{background:rgba(168,42,42,.95)}
+  .overlay-screen{
+    position:absolute; inset:0; z-index:6; display:none;
+    align-items:center; justify-content:center; border-radius:18px;
+    background:rgba(30,24,54,.55); backdrop-filter:blur(2.5px);
+  }
+  .overlay-screen.show{display:flex}
+  .dialog{
+    background:var(--panel); border-radius:22px; box-shadow:var(--shadow);
+    padding:34px 48px; text-align:center; max-width:520px;
+    animation:pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop{from{transform:scale(.82); opacity:0}to{transform:scale(1); opacity:1}}
+  .dialog .stars{font-size:44px; letter-spacing:6px; color:var(--gold);
+    text-shadow:0 3px 0 rgba(160,110,10,.35)}
+  .dialog h2{font-family:Georgia,serif; font-size:32px; margin:6px 0 8px}
+  .dialog p{font-size:16px; color:#5e5240; line-height:1.5}
+  .dialog .stats{display:flex; gap:26px; justify-content:center; margin:18px 0 22px}
+  .dialog .stats b{display:block; font-size:25px}
+  .dialog .stats span{font-size:11px; font-weight:800; letter-spacing:1.4px;
+    text-transform:uppercase; color:#8a7a63}
+  .dialog button{
+    font:inherit; font-weight:800; font-size:17px; cursor:pointer; border:none;
+    border-radius:999px; padding:13px 34px; margin:0 5px;
+    background:linear-gradient(135deg,#e4572e,#c93b1e); color:#fff;
+    box-shadow:0 6px 18px rgba(201,59,30,.4); transition:transform .15s;
+  }
+  .dialog button:hover{transform:translateY(-2px)}
+  .dialog button.secondary{background:#eee2c8; color:var(--ink); box-shadow:none}
+  footer{
+    max-width:1260px; margin:11px auto 0; color:rgba(253,246,227,.88);
+    font-size:13.5px; display:flex; gap:20px; flex-wrap:wrap;
+  }
+  footer b{color:#ffd94d}
+  kbd{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
+    border-bottom-width:2.5px; border-radius:5px; padding:0 6px;
+    font-family:inherit; font-size:12px; font-weight:700;
+  }
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">🔍</div>
+  <div>
+    <h1>Two <span class="amp">of a</span> Kind</h1>
+    <p class="tagline">Spot the difference — <b>3 hand-drawn scenes · 27 hidden differences</b>. Click either picture!</p>
+  </div>
+  <nav class="levels" aria-label="Choose a level">
+    <button data-level="0" class="active">🌅 1 · Tea Garden</button>
+    <button data-level="1">⛵ 2 · Harbour</button>
+    <button data-level="2">📚 3 · Bookshop</button>
+  </nav>
+</header>
+
+<main>
+  <section class="hud" aria-label="Game status">
+    <div class="card remaining">
+      <span class="label">Differences left</span>
+      <span class="value" id="remainingValue">8 to find</span>
+    </div>
+    <div class="card scene">
+      <span class="value" id="sceneTitle">Level 1 · The Tea Garden at Dawn</span>
+      <span class="sub" id="sceneSub">A quiet garden, a warm window, one sleepy cat.</span>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="card">
+      <span class="label">Found</span>
+      <span class="value" id="foundValue">0 / 8</span>
+    </div>
+    <div class="card time" id="timeCard">
+      <span class="label">Time left</span>
+      <span class="value" id="timeValue">2:30</span>
+    </div>
+    <div class="card">
+      <span class="label">Score</span>
+      <span class="value" id="scoreValue">0</span>
+    </div>
+    <div class="actions">
+      <button id="hintBtn" title="Pulse a ring around one unfound difference (H)">💡 Hint ×3</button>
+      <button id="restartBtn" title="Restart this level (R)">↻ Restart</button>
+      <button id="soundBtn" title="Sound on/off (M)" aria-label="Toggle sound">🔊</button>
+    </div>
+  </section>
+
+  <section class="board" id="board">
+    <figure class="panel" id="panelLeft">
+      <div class="canvas-wrap">
+        <canvas class="scene" id="sceneLeft" width="600" height="450"></canvas>
+        <canvas class="overlay" id="overlayLeft" width="600" height="450"></canvas>
+      </div>
+      <figcaption><span>◀ ORIGINAL</span><span class="key">click a difference</span></figcaption>
+    </figure>
+    <figure class="panel" id="panelRight">
+      <div class="canvas-wrap">
+        <canvas class="scene" id="sceneRight" width="600" height="450"></canvas>
+        <canvas class="overlay" id="overlayRight" width="600" height="450"></canvas>
+      </div>
+      <figcaption><span>CHANGED ▶</span><span class="key">or click here — same spots</span></figcaption>
+    </figure>
+
+    <div id="toast" role="status"></div>
+
+    <div class="overlay-screen" id="endScreen">
+      <div class="dialog">
+        <div class="stars" id="endStars">★★★</div>
+        <h2 id="endTitle">Scene complete!</h2>
+        <p id="endText">You found every difference.</p>
+        <div class="stats">
+          <div><b id="endScore">0</b><span>Score</span></div>
+          <div><b id="endTime">0:00</b><span>Time used</span></div>
+          <div><b id="endMiss">0</b><span>Mistakes</span></div>
+        </div>
+        <button id="nextBtn">Next scene ▶</button>
+        <button id="againBtn" class="secondary">Play again</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>🖱️ <b>Mouse:</b> click a difference in either picture</span>
+  <span>⌨️ <b>Keyboard:</b> <kbd>←↑↓→</kbd> move the ring · <kbd>Enter</kbd> mark it · <kbd>Tab</kbd> switch picture</span>
+  <span><kbd>H</kbd> hint · <kbd>R</kbd> restart · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> level · <kbd>M</kbd> mute</span>
+  <span>Wrong clicks cost <b>−25 pts &amp; −5s</b> · fast finds build a <b>combo ×2 ×3…</b></span>
+</footer>
+<p class="sr-only" id="liveRegion" aria-live="polite"></p>
+
+<script src="src/scenes.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
